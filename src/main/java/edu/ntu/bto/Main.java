@@ -24,8 +24,15 @@ public class Main {
 		Scanner scanner = new Scanner(System.in);
 		while (true) {
 			System.out.println("\n--- Welcome to the BTO Management System ---");
-			System.out.print("Enter NRIC: ");
+			System.out.print("Enter NRIC (or 'exit' to quit): ");
+			if (!scanner.hasNextLine()) {
+				return;
+			}
 			String nric = scanner.nextLine().trim().toUpperCase();
+			if (nric.equals("EXIT")) {
+				System.out.println("Goodbye.");
+				return;
+			}
 			while (!nric.matches("^[STFG]\\d{7}[A-Z]$")) {
 				System.out.println("Invalid NRIC. Please try again.");
 				System.out.print("Enter NRIC: ");

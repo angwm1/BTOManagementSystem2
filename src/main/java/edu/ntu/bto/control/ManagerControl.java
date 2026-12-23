@@ -92,11 +92,9 @@ public class ManagerControl {
 	public void editProject(Project project, String name, String neighborhood, String type1, int unitsType1,
 			double priceType1, String type2, int unitsType2, double priceType2, String openDate, String closeDate,
 			String manager, int officerSlot, String officer) {
-		if (project.getManager().equalsIgnoreCase(manager)) { // Demonstrate new neighborhood for demo
-			projects.remove(project);
-			Project newProj = new Project(name, neighborhood, type1, unitsType1, priceType1, type2, unitsType2,
-					priceType2, openDate, closeDate, manager, officerSlot, officer);
-			projects.add(newProj);
+		if (project.getManager().equalsIgnoreCase(manager)) {
+			project.updateDetails(name, neighborhood, type1, unitsType1, priceType1, type2, unitsType2, priceType2,
+					openDate, closeDate, manager, officerSlot, officer);
 			System.out.println("Project updated.");
 			return;
 		}
@@ -115,30 +113,25 @@ public class ManagerControl {
 	}
 
 	/**
-	 * Approves an applicant's application for a flat. The application status is set
-	 * to SUCCESSFUL if there are flats available for the requested flat type, and
-	 * one unit is reserved (decremented from available count).
+	 * Approves an applicant's application for a flat. Approval succeeds only if
+	 * there are more units left than approved applicants still waiting to book.
+	 * Otherwise the application becomes UNSUCCESSFUL. The unit itself is taken when
+	 * an officer books the flat.
 	 * 
 	 * @param app The {@link Application} to approve.
 	 */
 	public void approveApplication(Application app) {
-		String flatType = app.getFlatType();
-		Project proj = app.getProject();
-		if (flatType.equalsIgnoreCase(proj.getType1())) { // Approve as long as there are flats available, decrement
-															// accordingly
-			if (proj.getUnitsType1() > 0) {
-				app.setStatus(Application.Status.SUCCESSFUL);
-				System.out.println("Application approved.");
-				return;
-			}
-		} else if (flatType.equalsIgnoreCase(proj.getType2())) {
-			if (proj.getUnitsType2() > 0) {
-				app.setStatus(Application.Status.SUCCESSFUL);
-				System.out.println("Application approved.");
-				return;
-			}
+		Project project = app.getProject();
+		long waitingToBook = applications.stream()
+				.filter(a -> a != app && a.getProject().equals(project)
+						&& a.getStatus() == Application.Status.SUCCESSFUL
+						&& a.getFlatType().equalsIgnoreCase(app.getFlatType()))
+				.count();
+		if (project.getUnits(app.getFlatType()) > waitingToBook) {
+			app.setStatus(Application.Status.SUCCESSFUL);
+			System.out.println("Application approved.");
+			return;
 		}
-
 		app.setStatus(Application.Status.UNSUCCESSFUL);
 		System.out.println("Insufficient units. Application rejected.");
 	}
@@ -156,24 +149,31 @@ public class ManagerControl {
 	}
 
 	/**
-	 * Approves an applicant's request to withdraw their application. The
-	 * application is marked as UNSUCCESSFUL (canceled). If the application was
-	 * previously successful and a unit was reserved, that unit could be made
-	 * available again.
+	 * Approves a waiting withdrawal request. The application becomes UNSUCCESSFUL,
+	 * and a booked flat goes back to the project.
 	 * 
-	 * @param applicant The applicant requesting withdrawal.
+	 * @param app The {@link Application} to withdraw.
 	 */
-	public void approveWithdrawal(Applicant applicant) {
+	public void approveWithdrawal(Application app) {
+		if (!app.isWithdrawalRequested()) {
+			System.out.println("No withdrawal request to approve.");
+			return;
+		}
+		if (app.getStatus() == Application.Status.BOOKED) {
+			app.getProject().adjustUnits(app.getFlatType(), 1);
+		}
+		app.setStatus(Application.Status.UNSUCCESSFUL);
+		app.setWithdrawalRequested(false);
 		System.out.println("Withdrawal approved.");
 	}
 
 	/**
-	 * Rejects an applicant's request to withdraw their application. The application
-	 * remains in its current state (e.g., still active or successful).
+	 * Rejects a waiting withdrawal request. The application keeps its status.
 	 * 
-	 * @param applicant The applicant requesting withdrawal.
+	 * @param app The {@link Application} to keep.
 	 */
-	public void rejectWithdrawal(Applicant applicant) {
+	public void rejectWithdrawal(Application app) {
+		app.setWithdrawalRequested(false);
 		System.out.println("Withdrawal request rejected.");
 	}
 
@@ -185,6 +185,10 @@ public class ManagerControl {
 	 * @param reg The {@link Registration} to approve.
 	 */
 	public void approveOfficer(Registration reg) {
+		if (reg.getStatus() != Registration.Status.PENDING || reg.getProject().getOfficerSlot() <= 0) {
+			System.out.println("Registration cannot be approved.");
+			return;
+		}
 		reg.setStatus(Registration.Status.APPROVED);
 		reg.getProject().decrementOfficerSlot();
 		System.out.println("Officer registration approved.");

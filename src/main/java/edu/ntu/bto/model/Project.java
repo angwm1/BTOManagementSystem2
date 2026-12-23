@@ -281,27 +281,53 @@ public class Project {
 	}
 
 	/**
-	 * Decrements the count of units of type 1 by one.
-	 * <p>
-	 * This method reduces the {@code unitsType1} field by 1. It does not perform
-	 * any checks for negative values; if {@code unitsType1} is already zero or
-	 * negative, the resulting value may be less than zero.
-	 * </p>
+	 * Gets the number of units left for a flat type.
+	 * 
+	 * @param flatType The flat type name, in any letter case.
+	 * @return The units left, or 0 if the project does not offer that flat type.
 	 */
-	public void decrementUnitsType1() {
-		unitsType1--;
+	public int getUnits(String flatType) {
+		if (type1.equalsIgnoreCase(flatType)) {
+			return unitsType1;
+		}
+		return type2.equalsIgnoreCase(flatType) ? unitsType2 : 0;
 	}
 
 	/**
-	 * Decrements the count of units of type 2 by one.
-	 * <p>
-	 * This method reduces the {@code unitsType2} field by 1. It does not perform
-	 * any checks for negative values; if {@code unitsType2} is already zero or
-	 * negative, the resulting value may be less than zero.
-	 * </p>
+	 * Adds to (or, with a negative number, takes from) the units left for a flat
+	 * type. Does nothing if the project does not offer that flat type.
+	 * 
+	 * @param flatType The flat type name, in any letter case.
+	 * @param change   The number of units to add.
 	 */
-	public void decrementUnitsType2() {
-		unitsType2--;
+	public void adjustUnits(String flatType, int change) {
+		if (type1.equalsIgnoreCase(flatType)) {
+			unitsType1 += change;
+		} else if (type2.equalsIgnoreCase(flatType)) {
+			unitsType2 += change;
+		}
+	}
+
+	/**
+	 * Replaces the project's details, keeping its visibility and its links to
+	 * existing applications, registrations and enquiries.
+	 */
+	public void updateDetails(String projectName, String neighborhood, String type1, int unitsType1, double priceType1,
+			String type2, int unitsType2, double priceType2, String openDate, String closeDate, String manager,
+			int officerSlot, String officer) {
+		this.projectName = projectName;
+		this.neighborhood = neighborhood;
+		this.type1 = type1;
+		this.unitsType1 = unitsType1;
+		this.priceType1 = priceType1;
+		this.type2 = type2;
+		this.unitsType2 = unitsType2;
+		this.priceType2 = priceType2;
+		this.openDate = openDate;
+		this.closeDate = closeDate;
+		this.manager = manager;
+		this.officerSlot = officerSlot;
+		this.officer = officer;
 	}
 
 	/**

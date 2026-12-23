@@ -28,9 +28,18 @@ This system was built for the SC2002 Object‐Oriented Design & Programming cour
 
 ---
 
+## Booking Rules
+
+- Singles aged 35 and above can apply for 2-Room flats only. Married applicants aged 21 and above can apply for any flat type.
+- A manager cannot approve more applications than there are units, or more officers than there are slots.
+- Only an officer approved for the project can book a flat, and only for the flat type the applicant applied for.
+- A withdrawal is a request. When the manager approves it, a booked flat goes back to the project.
+
+---
+
 ## Prerequisites
 
-- **Java SE 8+** (JDK)  
+- **Java 17** (JDK)  
 - **Maven 3+**  
 - A terminal (Windows CMD/PowerShell, macOS Terminal, Linux shell)
 
@@ -38,11 +47,20 @@ This system was built for the SC2002 Object‐Oriented Design & Programming cour
 
 ## Setup
 
-1. Clean with maven
-2. Do maven install
+Build the project and run the tests:
+
+```bash
+mvn test
+```
+
+---
+
+## Running the Application
+
+Run `edu.ntu.bto.Main` from your IDE, with the project folder as the working directory so it can find `data/`. Sample logins are in the Excel files in `data/`. Type `exit` at the NRIC prompt to quit.
 
 ---
 
 ## Javadoc
 
-- Found under target directory
+Run `mvn javadoc:javadoc`. The pages are written under `target/`.

@@ -113,27 +113,4 @@ public class OfficerControl {
 		}
 		return result;
 	}
-
-	/**
-	 * Approves an officer's registration request. The registration status is set to
-	 * APPROVED. (In practice, a manager would call this method.)
-	 * 
-	 * @param reg The {@link Registration} to approve.
-	 */
-	public void approveRegistration(Registration reg) {
-		reg.setStatus(Registration.Status.APPROVED);
-		reg.getProject().decrementOfficerSlot();
-		System.out.println("Officer registration approved.");
-	}
-
-	/**
-	 * Rejects an officer's registration request. The registration status is set to
-	 * REJECTED.
-	 * 
-	 * @param reg The {@link Registration} to reject.
-	 */
-	public void rejectRegistration(Registration reg) {
-		reg.setStatus(Registration.Status.REJECTED);
-		System.out.println("Officer registration rejected.");
-	}
 }

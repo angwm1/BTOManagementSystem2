@@ -1,5 +1,6 @@
 package edu.ntu.bto.model;
 
+import edu.ntu.bto.util.ConsoleInput;
 import java.util.ArrayList;
 import java.util.Scanner;
 import java.util.List;
@@ -88,7 +89,7 @@ public class HDBOfficer extends Applicant {
 			System.out.println("15. Change Password");
 			System.out.println("16. Logout");
 			System.out.print("Select option: ");
-			int choice = Integer.parseInt(scanner.nextLine());
+			int choice = ConsoleInput.readMenuChoice(scanner);
 
 			switch (choice) {
 			case 1:
@@ -210,7 +211,7 @@ public class HDBOfficer extends Applicant {
 				for (Enquiry e : system.getEnquiryControl().getAllEnquiries()) {
 					if (e.getId().equalsIgnoreCase(eidEdit) && e.getResponse() != null) {
 						answered = true;
-						System.out.print("Enquiry already answered. Please submit a new enquiry instead.");
+						System.out.println("Enquiry already answered. Please submit a new enquiry instead.");
 						break;
 					}
 				}

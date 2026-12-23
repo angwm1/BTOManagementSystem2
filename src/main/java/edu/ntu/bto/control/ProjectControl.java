@@ -41,7 +41,7 @@ public class ProjectControl {
 			if (!p.isVisible())
 				continue;
 			if (applicant.getMaritalStatus().equalsIgnoreCase("Single") && applicant.getAge() >= 35) {
-				if (p.getUnitsType1() != 0)
+				if (p.getUnits("2-Room") > 0)
 					result.add(p);
 			} else if (applicant.getMaritalStatus().equalsIgnoreCase("Married") && applicant.getAge() >= 21) {
 				result.add(p);
@@ -77,14 +77,8 @@ public class ProjectControl {
 	public List<Project> filterByFlatType(List<Project> projList, String flatType) {
 		List<Project> result = new ArrayList<>();
 		for (Project p : projList) {
-			if (flatType.equalsIgnoreCase(p.getType1())) {
-				if (p.getUnitsType1() != 0) {
-					result.add(p);
-				}
-			} else {
-				if (p.getUnitsType2() != 0) {
-					result.add(p);
-				}
+			if (p.getUnits(flatType) > 0) {
+				result.add(p);
 			}
 		}
 		return result;

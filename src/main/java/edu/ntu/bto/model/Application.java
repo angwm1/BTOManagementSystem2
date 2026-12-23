@@ -38,6 +38,9 @@ public class Application {
 	 */
 	private String flatType;
 
+	/** Whether a withdrawal request is waiting for a manager's decision. */
+	private boolean withdrawalRequested;
+
 	/**
 	 * Constructs a new Application for a given applicant and project with a chosen
 	 * flat type. The application status is initialized to {@link Status#PENDING}.
@@ -98,5 +101,24 @@ public class Application {
 	 */
 	public Project getProject() {
 		return project;
+	}
+
+	/**
+	 * Checks whether the applicant is waiting for a manager to decide on a
+	 * withdrawal.
+	 * 
+	 * @return {@code true} if a withdrawal request is waiting.
+	 */
+	public boolean isWithdrawalRequested() {
+		return withdrawalRequested;
+	}
+
+	/**
+	 * Records or clears a withdrawal request.
+	 * 
+	 * @param requested {@code true} if a withdrawal request is waiting.
+	 */
+	public void setWithdrawalRequested(boolean requested) {
+		this.withdrawalRequested = requested;
 	}
 }
