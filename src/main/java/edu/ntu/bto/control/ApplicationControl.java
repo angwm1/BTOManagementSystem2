@@ -48,17 +48,16 @@ public class ApplicationControl {
 			return false;
 		}
 
-		if (flatType.equalsIgnoreCase("2-Room")
-				&& !(applicant.getMaritalStatus().equals("Single") && applicant.getAge() >= 35)) {
-			System.out.println("Only single applicants aged 35+ can apply for 2-Room.");
-			return false;
-		} else if (flatType.equalsIgnoreCase("3-Room")
-				&& !(applicant.getMaritalStatus().equals("Married") && applicant.getAge() >= 21)) {
-			System.out.println("Only married applicants aged 21+ can apply for 3-Room.");
+		if (!project.isVisible()) {
+			System.out.println("This project is not open to applicants.");
 			return false;
 		}
-
-		if (flatType.equalsIgnoreCase("2-Room") || flatType.equalsIgnoreCase("3-Room")) {
+		if (flatType.equalsIgnoreCase(project.getType1()) || flatType.equalsIgnoreCase(project.getType2())) {
+			if (!isEligible(applicant, flatType)) {
+				System.out.println(
+						"Not eligible. Singles aged 35+ can apply for 2-Room only. Married applicants aged 21+ can apply for any flat type.");
+				return false;
+			}
 			Application app = new Application(applicant, project, flatType);
 			applicant.setApplication(app);
 			applications.add(app);
@@ -66,6 +65,23 @@ public class ApplicationControl {
 		}
 		System.out.println("Invalid flat type. Application failed.");
 		return false;
+	}
+
+	/**
+	 * Checks whether an applicant may apply for a flat type. Singles aged 35 and
+	 * above may apply for 2-Room flats only. Married applicants aged 21 and above
+	 * may apply for any flat type.
+	 * 
+	 * @param applicant The applicant.
+	 * @param flatType  The flat type name, in any letter case.
+	 * @return {@code true} if the applicant may apply.
+	 */
+	static boolean isEligible(Applicant applicant, String flatType) {
+		if (applicant.getMaritalStatus().equalsIgnoreCase("Married")) {
+			return applicant.getAge() >= 21;
+		}
+		return applicant.getMaritalStatus().equalsIgnoreCase("Single") && applicant.getAge() >= 35
+				&& flatType.equalsIgnoreCase("2-Room");
 	}
 
 	/**
@@ -81,10 +97,10 @@ public class ApplicationControl {
 	 *         project.
 	 */
 	public boolean apply(HDBOfficer officer, Project project, String flatType) {
-		// Check if officer is already handling the project
+		// A waiting registration counts too, or it could be approved after the officer applies
 		for (Registration reg : officer.getRegistrations()) {
-			if (reg.getProject().equals(project) && reg.getStatus() == Registration.Status.APPROVED) {
-				System.out.println("You cannot apply for a project you are handling as an officer.");
+			if (reg.getProject().equals(project) && reg.getStatus() != Registration.Status.REJECTED) {
+				System.out.println("You cannot apply for a project you handle or have registered to handle.");
 				return false;
 			}
 		}
@@ -93,9 +109,8 @@ public class ApplicationControl {
 	}
 
 	/**
-	 * Processes an applicant's request to withdraw their application. The
-	 * application status is marked as UNSUCCESSFUL (treated as canceled) so the
-	 * applicant can apply again in the future.
+	 * Records an applicant's request to withdraw their application. The status
+	 * stays the same until a manager approves the request.
 	 * 
 	 * @param applicant The applicant who wishes to withdraw their application.
 	 */
@@ -106,11 +121,16 @@ public class ApplicationControl {
 			return;
 		}
 
-		applications.remove(app);
-		app.setStatus(Application.Status.UNSUCCESSFUL);
-		applications.add(app);
-		applicant.setApplication(app);
-		System.out.println("Application withdrawn.");
+		if (app.getStatus() == Application.Status.UNSUCCESSFUL) {
+			System.out.println("This application is already unsuccessful.");
+			return;
+		}
+		if (app.isWithdrawalRequested()) {
+			System.out.println("You have already asked to withdraw. Wait for the manager's decision.");
+			return;
+		}
+		app.setWithdrawalRequested(true);
+		System.out.println("Withdrawal requested. A manager will review it.");
 	}
 
 	/**
@@ -136,50 +156,47 @@ public class ApplicationControl {
 		}
 
 		Project project = app.getProject();
-		if (flatType.equalsIgnoreCase(project.getType1())) {
-			if (project.getUnitsType1() == 0) {
-				System.out.println("No units left for this flat type. Booking unsuccessful.");
-				app.setStatus(Application.Status.UNSUCCESSFUL);
-				return;
-			}
-			project.decrementUnitsType1(); // decrement accordingly
-			app.setStatus(Application.Status.BOOKED);
-			System.out.println("Flat booked successfully. Generating receipt...");
-			System.out.println("===== BTO Flat Booking Receipt =====");
-			System.out.println("Applicant's NRIC: " + applicant.getNric());
-			System.out.println("Applicant's Age: " + applicant.getAge());
-			System.out.println("Applicant's Marital Status: " + applicant.getMaritalStatus());
-			System.out.println("Flat Type Chosen: " + app.getFlatType());
-			System.out.println("Project Details:");
-			System.out.println(app.getProject().toString());
-			System.out.println("Status: " + app.getStatus());
-			System.out.println("Booking Officer's NRIC: " + officer.getNric());
-			System.out.println("====================================\n");
-			return;
-		} else if (flatType.equalsIgnoreCase(project.getType2())) {
-			if (project.getUnitsType2() == 0) {
-				System.out.println("No units left for this flat type. Booking unsuccessful.");
-				app.setStatus(Application.Status.UNSUCCESSFUL);
-				return;
-			}
-			project.decrementUnitsType2(); // decrement accordingly
-			app.setStatus(Application.Status.BOOKED);
-			System.out.println("Flat booked successfully. Generating receipt...");
-			System.out.println("===== BTO Flat Booking Receipt =====");
-			System.out.println("Applicant's NRIC: " + applicant.getNric());
-			System.out.println("Applicant's Age: " + applicant.getAge());
-			System.out.println("Applicant's Marital Status: " + applicant.getMaritalStatus());
-			System.out.println("Flat Type Chosen: " + app.getFlatType());
-			System.out.println("Project Details:");
-			System.out.println(app.getProject().toString());
-			System.out.println("Status: " + app.getStatus());
-			System.out.println("Booking Officer's NRIC: " + officer.getNric());
-			System.out.println("====================================\n");
+		boolean handlesProject = officer.getRegistrations().stream()
+				.anyMatch(r -> r.getProject().equals(project) && r.getStatus() == Registration.Status.APPROVED);
+		if (officer == applicant) {
+			System.out.println("Booking not allowed. Another officer must book your flat.");
 			return;
 		}
-		System.out.println("Invalid flat type. Booking unsuccessful.");
-		app.setStatus(Application.Status.UNSUCCESSFUL);
-		return;
+		if (!handlesProject) {
+			System.out.println("Booking not allowed. You are not handling this project.");
+			return;
+		}
+		if (app.isWithdrawalRequested()) {
+			System.out.println("Booking not allowed. The applicant has asked to withdraw.");
+			return;
+		}
+		if (!flatType.equalsIgnoreCase(app.getFlatType())) {
+			System.out.println("Booking not allowed. The applicant applied for " + app.getFlatType() + ".");
+			return;
+		}
+		if (project.getUnits(flatType) <= 0) {
+			System.out.println("No units left for this flat type. Booking unsuccessful.");
+			app.setStatus(Application.Status.UNSUCCESSFUL);
+			return;
+		}
+		project.adjustUnits(flatType, -1);
+		app.setStatus(Application.Status.BOOKED);
+		printReceipt(officer, app);
+	}
+
+	private void printReceipt(HDBOfficer officer, Application app) {
+		Applicant applicant = app.getApplicant();
+		System.out.println("Flat booked successfully. Generating receipt...");
+		System.out.println("===== BTO Flat Booking Receipt =====");
+		System.out.println("Applicant's NRIC: " + applicant.getNric());
+		System.out.println("Applicant's Age: " + applicant.getAge());
+		System.out.println("Applicant's Marital Status: " + applicant.getMaritalStatus());
+		System.out.println("Flat Type Chosen: " + app.getFlatType());
+		System.out.println("Project Details:");
+		System.out.println(app.getProject().toString());
+		System.out.println("Status: " + app.getStatus());
+		System.out.println("Booking Officer's NRIC: " + officer.getNric());
+		System.out.println("====================================\n");
 	}
 
 	/**

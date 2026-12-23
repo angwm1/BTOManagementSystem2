@@ -1,7 +1,7 @@
 package edu.ntu.bto.model;
 
+import edu.ntu.bto.util.ConsoleInput;
 import java.time.LocalDate;
-import java.util.Optional;
 import java.util.Scanner;
 import edu.ntu.bto.service.BTOManagementSystem;
 
@@ -91,7 +91,7 @@ public class HDBManager extends User {
 			System.out.println("14. Change Password");
 			System.out.println("15. Logout");
 			System.out.print("Select option: ");
-			int choice = Integer.parseInt(scanner.nextLine());
+			int choice = ConsoleInput.readMenuChoice(scanner);
 
 			switch (choice) {
 			case 1:
@@ -116,20 +116,8 @@ public class HDBManager extends User {
 					System.out.print("Enter Type 1 (e.g., 2-Room): ");
 					type1 = scanner.nextLine();
 				}
-				System.out.print("Enter number of units for Type 1: ");
-				int unitsType1 = Integer.parseInt(scanner.nextLine());
-				while (unitsType1 < 0) {
-					System.out.println("Invalid number entered. Try again.");
-					System.out.print("Enter number of units for Type 1: ");
-					unitsType1 = Integer.parseInt(scanner.nextLine());
-				}
-				System.out.print("Enter selling price for Type 1: ");
-				double priceType1 = Double.parseDouble(scanner.nextLine());
-				while (priceType1 < 0) {
-					System.out.println("Invalid number entered. Try again.");
-					System.out.print("Enter selling price for Type 1: ");
-					priceType1 = Double.parseDouble(scanner.nextLine());
-				}
+				int unitsType1 = ConsoleInput.readNonNegativeInt(scanner, "Enter number of units for Type 1: ");
+				double priceType1 = ConsoleInput.readPrice(scanner, "Enter selling price for Type 1: ");
 				System.out.print("Enter Type 2 (e.g., 3-Room): ");
 				String type2 = scanner.nextLine();
 				while (!type2.equalsIgnoreCase("2-Room") && !type2.equalsIgnoreCase("3-Room")) {
@@ -137,33 +125,17 @@ public class HDBManager extends User {
 					System.out.print("Enter Type 2 (e.g., 3-Room): ");
 					type2 = scanner.nextLine();
 				}
-				System.out.print("Enter number of units for Type 2: ");
-				int unitsType2 = Integer.parseInt(scanner.nextLine());
-				while (unitsType2 < 0) {
-					System.out.println("Invalid number entered. Try again.");
-					System.out.print("Enter number of units for Type 2: ");
-					unitsType2 = Integer.parseInt(scanner.nextLine());
-				}
-				System.out.print("Enter selling price for Type 2: ");
-				double priceType2 = Double.parseDouble(scanner.nextLine());
-				while (priceType2 < 0) {
-					System.out.println("Invalid number entered. Try again.");
-					System.out.print("Enter selling price for Type 2: ");
-					priceType2 = Double.parseDouble(scanner.nextLine());
-				}
-				System.out.print("Enter application opening date (yyyy-MM-dd): ");
-				String openDate = scanner.nextLine();
-				System.out.print("Enter application closing date (yyyy-MM-dd): ");
-				String closeDate = scanner.nextLine();
-				while (LocalDate.parse(closeDate).isBefore(LocalDate.parse(openDate))) {
-					System.out.println("Invalid dates entered. Try again.");
-					System.out.print("Enter application opening date (yyyy-MM-dd): ");
-					openDate = scanner.nextLine();
-					System.out.print("Enter application closing date (yyyy-MM-dd): ");
-					closeDate = scanner.nextLine();
+				int unitsType2 = ConsoleInput.readNonNegativeInt(scanner, "Enter number of units for Type 2: ");
+				double priceType2 = ConsoleInput.readPrice(scanner, "Enter selling price for Type 2: ");
+				LocalDate openDate = ConsoleInput.readDate(scanner, "Enter application opening date (yyyy-MM-dd): ");
+				LocalDate closeDate = ConsoleInput.readDate(scanner, "Enter application closing date (yyyy-MM-dd): ");
+				while (closeDate.isBefore(openDate)) {
+					System.out.println("The closing date is before the opening date. Try again.");
+					openDate = ConsoleInput.readDate(scanner, "Enter application opening date (yyyy-MM-dd): ");
+					closeDate = ConsoleInput.readDate(scanner, "Enter application closing date (yyyy-MM-dd): ");
 				}
 				system.getManagerControl().createProject(name, neighborhood, type1, unitsType1, priceType1, type2,
-						unitsType2, priceType2, openDate, closeDate, this.getName());
+						unitsType2, priceType2, openDate.toString(), closeDate.toString(), this.getName());
 				break;
 			case 4:
 				// Edit an existing project
@@ -173,7 +145,7 @@ public class HDBManager extends User {
 						.filter(p -> p.getProjectName().equalsIgnoreCase(toEdit)).findFirst().orElse(null);
 				if (project == null) {
 					System.out.println("Project not found in your list.");
-					return;
+					break;
 				}
 				System.out.print("Enter new neighborhood: ");
 				String newNeighborhood = scanner.nextLine();
@@ -187,35 +159,20 @@ public class HDBManager extends User {
 				// Delete a project
 				System.out.print("Project name to delete: ");
 				String toDelete = scanner.nextLine();
-				boolean projDeleted = false;
-				Optional<Project> projToDelete = system.getProjectControl().getProjectsByManager(this.getName())
-						.stream().filter(p -> p.getProjectName().equalsIgnoreCase(toDelete)).findFirst();
-				if (projToDelete != null) {
-					projToDelete.ifPresent(system.getManagerControl()::deleteProject);
-					projDeleted = true;
-					break;
-				}
-				if (!projDeleted) {
-					System.out.print("Project not found.");
-				}
+				system.getProjectControl().getProjectsByManager(this.getName()).stream()
+						.filter(p -> p.getProjectName().equalsIgnoreCase(toDelete)).findFirst()
+						.ifPresentOrElse(system.getManagerControl()::deleteProject,
+								() -> System.out.println("Project not found."));
 				break;
 			case 6:
 				// Toggle visibility of a project managed by this manager
 				System.out.print("Project name to toggle: ");
-		                String toggle = scanner.nextLine();
-		                boolean projToggled = false;
-		                Optional<Project> projToToggle = system.getProjectControl().getProjectsByManager(this.getName()).stream()
-		                	.filter(p -> p.getProjectName().equalsIgnoreCase(toggle))
-		                        .findFirst();
-		                if (projToToggle != null) {
-		                        projToToggle.ifPresent(system.getProjectControl()::toggleProjectVisibility);
-		                        projToggled = true;
-		                        break;
-		                }
-		                if (!projToggled) {
-		                        System.out.println("Project not found.");
-		                }
-		                break;
+				String toggle = scanner.nextLine();
+				system.getProjectControl().getProjectsByManager(this.getName()).stream()
+						.filter(p -> p.getProjectName().equalsIgnoreCase(toggle)).findFirst()
+						.ifPresentOrElse(system.getProjectControl()::toggleProjectVisibility,
+								() -> System.out.println("Project not found."));
+				break;
 			case 7:
 				// View all officer registrations
 				system.getOfficerControl().getRegistrations()
@@ -239,7 +196,7 @@ public class HDBManager extends User {
 								else
 									system.getManagerControl().rejectOfficer(r);
 							} else {
-								System.out.print("No more officer slots available. Auto-rejecting registration");
+								System.out.println("No more officer slots available. Rejecting this registration.");
 								system.getManagerControl().rejectOfficer(r);
 							}
 						});
@@ -260,16 +217,15 @@ public class HDBManager extends User {
 				}
 				break;
 			case 10:
-				// Approve or reject applicant withdrawal (if we maintained withdrawal requests;
-				// here assume withdraw is immediate, so nothing to do)
+				// Approve or reject waiting withdrawal requests
 				for (Application a : system.getApplicationControl().getApplications()) {
 					if (a.getProject().getManager().equals(this.getName())
-							&& a.getStatus() == Application.Status.UNSUCCESSFUL) {
+							&& a.isWithdrawalRequested()) {
 						System.out.print("Approve withdrawal for " + a.getApplicant().getNric() + " (y/n)? ");
 						if (scanner.nextLine().equalsIgnoreCase("y"))
-							system.getManagerControl().approveWithdrawal(a.getApplicant());
+							system.getManagerControl().approveWithdrawal(a);
 						else
-							system.getManagerControl().rejectWithdrawal(a.getApplicant());
+							system.getManagerControl().rejectWithdrawal(a);
 					}
 				}
 				break;
