@@ -97,10 +97,10 @@ public class ApplicationControl {
 	 *         project.
 	 */
 	public boolean apply(HDBOfficer officer, Project project, String flatType) {
-		// Check if officer is already handling the project
+		// A waiting registration counts too, or it could be approved after the officer applies
 		for (Registration reg : officer.getRegistrations()) {
-			if (reg.getProject().equals(project) && reg.getStatus() == Registration.Status.APPROVED) {
-				System.out.println("You cannot apply for a project you are handling as an officer.");
+			if (reg.getProject().equals(project) && reg.getStatus() != Registration.Status.REJECTED) {
+				System.out.println("You cannot apply for a project you handle or have registered to handle.");
 				return false;
 			}
 		}
@@ -158,6 +158,10 @@ public class ApplicationControl {
 		Project project = app.getProject();
 		boolean handlesProject = officer.getRegistrations().stream()
 				.anyMatch(r -> r.getProject().equals(project) && r.getStatus() == Registration.Status.APPROVED);
+		if (officer == applicant) {
+			System.out.println("Booking not allowed. Another officer must book your flat.");
+			return;
+		}
 		if (!handlesProject) {
 			System.out.println("Booking not allowed. You are not handling this project.");
 			return;

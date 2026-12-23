@@ -139,6 +139,22 @@ class BookingRulesTest {
 	}
 
 	@Test
+	void officerCannotApplyWhileTheirRegistrationIsWaiting() {
+		HDBOfficer waiting = new HDBOfficer("T1234567J", 36, "Single");
+		officerControl.registerToProject(waiting, project);
+		assertFalse(applicationControl.apply(waiting, project, "2-Room"));
+	}
+
+	@Test
+	void officerCannotBookTheirOwnFlat() {
+		Application own = new Application(officer, project, "2-Room");
+		own.setStatus(Application.Status.SUCCESSFUL);
+		officer.setApplication(own);
+		applicationControl.bookFlat(officer, officer, "2-Room");
+		assertEquals(Application.Status.SUCCESSFUL, own.getStatus());
+	}
+
+	@Test
 	void editingAProjectKeepsItsApplicationsAndVisibility() {
 		Application app = apply("S1234567A", "3-Room");
 		project.toggleVisibility();
